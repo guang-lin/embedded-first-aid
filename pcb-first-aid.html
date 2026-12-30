@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCB 打板前自检急救卡</title>
+<style>
+  :root {
+    --ink: #13243c;
+    --muted: #5a6c80;
+    --line: #c9d6e2;
+    --soft: #f2f7fa;
+    --accent: #d9491f;
+    --teal: #0c615f;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    background: #e6edf2;
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.56;
+  }
+  .sheet { max-width: 940px; margin: 0 auto; padding: 30px 34px 36px; background: #fff; }
+  header { border-bottom: 4px solid var(--ink); padding-bottom: 14px; }
+  .kicker { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #fff; background: var(--teal); padding: 3px 10px; border-radius: 2px; }
+  h1 { margin: 12px 0 4px; font-size: 45px; line-height: 1.12; letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 8px 0 0; font-size: 18px; font-weight: 700; }
+  .sub span { color: var(--accent); padding: 0 4px; }
+  .scope { margin-top: 10px; padding: 8px 12px; background: var(--soft); border-left: 3px solid var(--teal); color: var(--muted); font-size: 13px; }
+  .flow { margin: 18px 0 6px; padding: 14px 18px 12px; border: 1.5px solid var(--ink); border-radius: 4px; }
+  .flowtitle { font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+  .flow ol { margin: 6px 0 0; padding-left: 40px; }
+  .flow li { margin: 5px 0; padding-left: 6px; }
+  .flow li b { margin-right: 8px; }
+  .flow li span { color: var(--muted); }
+  section { margin-top: 20px; }
+  h2 { margin: 0 0 8px; padding: 5px 10px; font-size: 21px; line-height: 1.35; background: var(--ink); color: #fff; border-radius: 2px; break-after: avoid; page-break-after: avoid; }
+  h2 .num { display: inline-block; min-width: 34px; color: #ffb38f; font-family: Consolas, monospace; }
+  h2 small { float: right; font-weight: 400; font-size: 12px; color: #c8d5e1; margin-top: 4px; }
+  .item { padding: 7px 10px 7px 14px; margin: 0 0 5px; border-left: 3px solid var(--line); break-inside: avoid; page-break-inside: avoid; }
+  .item .head { display: block; font-size: 14px; font-weight: 700; color: #a33312; }
+  .item code { display: inline; font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; font-weight: 700; color: #a33312; word-break: break-word; }
+  .item p { margin: 2px 0 0; }
+  .item p b { color: var(--teal); }
+  .note { margin-top: 16px; padding: 10px 12px; border: 1px dashed #97aebe; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .note b { color: var(--ink); }
+  .check { margin-top: 12px; padding: 8px 12px 7px; border: 1px solid var(--line); border-radius: 3px; break-inside: avoid; page-break-inside: avoid; }
+  .checktitle { font-size: 13px; font-weight: 800; color: var(--teal); margin-bottom: 3px; }
+  .check ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; font-size: 12.5px; color: var(--muted); }
+  .check li::before { content: "□ "; color: var(--teal); font-weight: 700; }
+  .cta { margin-top: 16px; padding: 13px 16px; border: 2px solid var(--accent); border-radius: 3px; break-inside: avoid; page-break-inside: avoid; }
+  .cta .big { font-size: 19px; font-weight: 800; color: var(--accent); }
+  .cta p { margin: 4px 0 0; }
+  .cta .send { display: inline-block; margin-top: 5px; padding: 3px 8px; background: var(--soft); font-size: 13.5px; }
+  .foot { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  @media (max-width: 680px) {
+    .sheet { padding: 18px 16px 24px; }
+    h1 { font-size: 34px; }
+    .flow { padding: 10px 10px 8px; }
+    .flow li span { display: block; }
+    h2 small { display: none; }
+  }
+  @media print {
+    @page { size: A4; margin: 9mm 10mm; }
+    body { background: #fff; font-size: 9pt; line-height: 1.34; }
+    .sheet { max-width: none; padding: 0; }
+    header { padding-bottom: 7px; border-bottom-width: 3px; }
+    .kicker { font-size: 7.5pt; padding: 2px 7px; }
+    h1 { font-size: 25pt; margin: 5px 0 1px; }
+    .sub { font-size: 10.5pt; margin-top: 3px; }
+    .scope { margin-top: 5px; padding: 4px 8px; font-size: 7.8pt; }
+    .flow { margin: 7px 0 2px; padding: 5px 10px 5px; }
+    .flowtitle { font-size: 11.5pt; margin-bottom: 1px; }
+    .flow ol { margin-top: 2px; }
+    .flow li { margin: 1px 0; }
+    section { margin-top: 8px; }
+    h2 { font-size: 12pt; margin-bottom: 3px; padding: 2px 7px; }
+    h2 small { font-size: 8pt; margin-top: 2px; }
+    .item { margin-bottom: 2px; padding: 2px 6px 2px 8px; }
+    .item .head { font-size: 9.2pt; }
+    .item code { font-size: 8.7pt; }
+    .item p { margin-top: 0; }
+    .note { margin-top: 7px; padding: 5px 8px; font-size: 7.6pt; line-height: 1.4; }
+    .check { margin-top: 6px; padding: 4px 8px 4px; }
+    .checktitle { font-size: 8.4pt; margin-bottom: 1px; }
+    .check ul { font-size: 7.8pt; gap: 1px 14px; }
+    .cta { margin-top: 7px; padding: 5px 8px; }
+    .cta .big { font-size: 11pt; }
+    .cta p { margin-top: 1px; }
+    .cta .send { font-size: 8pt; margin-top: 2px; padding: 2px 6px; }
+    .foot { margin-top: 5px; padding-top: 4px; font-size: 7.4pt; }
+    section, .flow, .note, .check, .cta, .foot { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+  <div class="kicker">PCB 学习急救包 · 02</div>
+  <h1>打板前<br><em>自检急救卡</em></h1>
+  <p class="sub">原理图 <span>→</span> 布局 <span>→</span> 走线 <span>→</span> 出图，投板前照着查一遍。</p>
+  <div class="scope">适用：立创 EDA（专业版 / 标准版）· STM32 等常见单片机小板。别家软件菜单名不同，检查思路一样。以芯片原厂手册、参考设计和板厂当前工艺页为准。</div>
+</header>
+
+<div class="flow">
+  <div class="flowtitle">下单前，先过这 4 关</div>
+  <ol>
+    <li><b>ERC / DRC 先归零。</b><span>原理图 ERC、PCB DRC 的 error 逐条处理；warning 也点开看一眼。</span></li>
+    <li><b>看 3D，不只看线。</b><span>封装 1 脚、极性、接插件朝向、有没有撞外壳，3D 预览里都能看出。</span></li>
+    <li><b>飞线清零，网表对过。</b><span>确认没有单脚网、漏连的 GND / 电源；改过原理图要重新同步到 PCB。</span></li>
+    <li><b>Gerber 再打开一次。</b><span>下单前用 Gerber 查看器看板框、孔、焊盘、丝印；别只信编辑器里的画面。</span></li>
+  </ol>
+</div>
+
+<section>
+  <h2><span class="num">01</span>原理图 / 网表 <small>生成 PCB 之前</small></h2>
+  <div class="item"><span class="head">电源 / GND 网络名字一致</span>
+    <p><b>先查：</b>3V3、VCC、VDD、GND 是不是混着用了？<b>名字不一样就是两条网，不会自动连。</b>同一条电源只留一个名字；改完重新生成网表，确认没有「单脚网络」。</p></div>
+  <div class="item"><span class="head">每个电源脚都有 100nF 去耦</span>
+    <p><b>先查：</b>VDD / VDDA / VBAT 每个电源脚有没有 100nF？PCB 上要放到引脚旁边。VDDA 按手册加磁珠 / 滤波；5V→3.3V 的 LDO / DCDC 输入输出电容按手册放。别只看「网络标了 3.3V」。</p></div>
+  <div class="item"><span class="head">NRST / BOOT0 / SWD 三件套</span>
+    <p><b>先查：</b>NRST 有没有 10k 上拉（可加 100nF 对地）？BOOT0 有没有 10k 下拉到 GND？SWD 口有没有引出 3V3、GND、SWDIO、SWCLK（至少后三根）？下载口别只留焊盘、没有丝印。</p></div>
+  <div class="item"><span class="head">网络名 / 引脚名跟固件一样</span>
+    <p><b>先查：</b>模块写 <code>AO</code>、MCU 侧写 <code>RAIN_AO</code> → 对不上就是单脚网，PA0 悬空。网络名、引脚号、外设通道逐一对数据手册；同一个脚不要挂两个矛盾的网络。改完重生成网表。</p></div>
+  <div class="item"><span class="head">LED 极性和未用引脚</span>
+    <p><b>先查：</b>LED 想低电平点亮？那阳极经限流电阻接 3V3、阴极接 IO。未用比较器 / 门电路 / 引脚是悬空、接地还是上拉？按手册处理，不要一律接地。<b>EP 散热焊盘</b>同样看手册再决定接不接 GND。</p></div>
+  <div class="item"><span class="head">AI / 别人审查：逐条对照手册</span>
+    <p><b>先查：</b>别人说「这里错了」，先问依据是哪一页。晶振负载电容按晶体规格和实际布板算，别硬抄别人的电路；改完再跑 ERC，并回头核对网表。AI 审查也会误判，不要照单全收。</p></div>
+</section>
+
+<section>
+  <h2><span class="num">02</span>封装 / 布局 <small>3D 预览 + 飞线</small></h2>
+  <div class="item"><span class="head">封装 1 脚与方向</span>
+    <p><b>先查：</b>封装脚数、间距、孔径对不对？SOT-23 / SOIC / 排针的 1 脚标记在哪里？器件放到底层后方向有没有反？买来的模块（GY-xxx、OLED）排针顺序和封装是不是一致？拿数据手册和实物对。</p></div>
+  <div class="item"><span class="head">先固定硬约束，再摆别的</span>
+    <p><b>先查：</b>板框和定位孔先定（嘉立创免费打板常规长宽上限是 100mm，以下单页为准）；接口件靠板边、朝向要能插；螺丝孔、限高、天线净空区先画出来。别只看「器件摆得下」。</p></div>
+  <div class="item"><span class="head">按信号 / 电源流向来摆</span>
+    <p><b>先查：</b>USB / 电源入口 → 保护 → DCDC / LDO → MCU → 输出，顺着走；晶振和负载电容贴近芯片、回路短；去耦电容放在电源脚旁边；大电流回路面积尽量小。连接多的器件放近一点，减少飞线交叉。</p></div>
+  <div class="item"><span class="head">接插件 / 按键 / 测试点</span>
+    <p><b>先查：</b>USB、SWD、串口、按键有没有被大器件挡住？接插件放板边并留出插拔空间；电源、GND、SWCLK、SWDIO、UART 都留测试点。3D 预览里转一圈，看有没有撞外壳、撞螺丝孔。</p></div>
+  <div class="item"><span class="head">强弱电、模拟和数字分开想</span>
+    <p><b>先查：</b>ADC、传感器信号线离 DCDC 电感、开关节点、大电流线远一点；电源地和信号地按手册 / 参考设计处理；不要在晶振下面走别的信号线。板子小、叠得下时，先保电源和地回路，再美化走线。</p></div>
+</section>
+
+<section>
+  <h2><span class="num">03</span>布线 / 覆铜 <small>线宽、间距、回流</small></h2>
+  <div class="item"><span class="head">线宽 / 间距看板厂工艺</span>
+    <p><b>先查：</b>线宽、线距、过孔直径 / 孔径不要小于板厂当前工艺能力（下单页有；一般打样不要贴着下限）；电源线按电流和铜厚算宽，不要直接拿信号线宽去扛大电流，换层过孔也要算载流能力。</p></div>
+  <div class="item"><span class="head">铺铜后重新铺，再查地</span>
+    <p><b>先查：</b>双层板尽量整面铺 GND；铺完要重新铺铜；检查有没有孤岛 / 死铜 / 断开的回流路径；上下层地多打过孔连接；别让细长的地线把地切开。大电流的回路面积越短越好。</p></div>
+  <div class="item"><span class="head">晶振 / USB / 时钟这些敏感线</span>
+    <p><b>先查：</b>晶振走线短、少打过孔、下方不走其他线；USB D+ / D− 尽量短且平行，串联电阻和上拉按芯片例程 / 手册；SWD 线也别拉太长。拿不准就把长度和线宽记下来，对照参考设计。</p></div>
+  <div class="item"><span class="head">DRC 0 error ≠ 一定连对</span>
+    <p><b>先查：</b>重新跑一遍 DRC，再看一眼：还有没有飞线 / 未连接网络 / 单脚网？过孔有没有全连到？铺铜有没有重建？最稳的办法是出 Gerber 后在独立查看器里再看一次，不要只看编辑器里「绿了」。</p></div>
+  <div class="item"><span class="head">给调试留点位</span>
+    <p><b>先查：</b>3V3、GND、NRST、SWD 四线、UART 都给测试焊盘或排针；MCU 电源串个 0Ω 或跳线，方便测电流；关键信号留丝印。不要等板回来才发现没地方量 3.3V、也没地方插下载器。</p></div>
+</section>
+
+<section>
+  <h2><span class="num">04</span>出图 / 下单 <small>Gerber、BOM、丝印</small></h2>
+  <div class="item"><span class="head">Gerber / 钻孔 / 板框</span>
+    <p><b>先查：</b>板框是闭合的吗？孔表和槽孔有没有？顶层 / 底层别弄反。导出 Gerber 和钻孔 zip 后，用板厂或第三方的 Gerber 查看器再打开一次：板框、焊盘、孔、丝印都在吗？这一步能拦住大部分「板子打回来才发现」的问题。</p></div>
+  <div class="item"><span class="head">BOM 和贴片坐标</span>
+    <p><b>先查：</b>每个位号都有值（不能是 Value 未填）、封装、耐压、极性吗？DNP（不贴）漏标了吗？要贴片的话，确认坐标 / 旋转方向和板厂封装一致；只打空板就写清楚。</p></div>
+  <div class="item"><span class="head">丝印和版本号</span>
+    <p><b>先查：</b>1 脚 / + / − / 接插件引脚名（3V3、GND、TX、RX）都有标；丝印别压焊盘、别被器件盖住；板子上写名称 + 版本号（v1.0）+ 日期。3D 查看确认一遍文字朝向。</p></div>
+  <div class="item"><span class="head">首板先少花钱</span>
+    <p><b>先查：</b>第一次打样的板子，先看板厂的最小起订 / 工艺要求；能打空板或只贴一部分就先把成本压下来；关键网络留 0Ω / 跳线 / 测试点，方便改版。下单前把收件人 / 电话 / 地址核对一遍。</p></div>
+</section>
+
+<div class="note"><b>说明：</b>本卡来自自己踩过的坑和通用经验，不是设计签核；以芯片手册、原厂参考设计和板厂当前工艺页为准。AI 审查也会误判，逐条对数据手册再改。</div>
+
+<div class="check">
+  <div class="checktitle">投板前，照着勾一遍</div>
+  <ul>
+    <li>ERC / DRC 0 error</li>
+    <li>没有飞线 / 单脚网</li>
+    <li>每个电源脚 100nF 就近</li>
+    <li>NRST、BOOT0、SWD 已查</li>
+    <li>封装 1 脚 / 方向核对</li>
+    <li>3D 预览无碰撞</li>
+    <li>铺铜已重建 / 地连续</li>
+    <li>Gerber 独立打开看过</li>
+    <li>BOM 位号 / 值 / DNP 对齐</li>
+    <li>丝印含极性 + 版本</li>
+    <li>测试点 / 调试口已留</li>
+    <li>板框 / 孔 / 顶底层正确</li>
+  </ul>
+</div>
+
+<div class="cta">
+  <div class="big">看完还是不敢下单？</div>
+  <p>把「主控型号 + 用途 + 原理图 / PCB 截图 + 板厂工艺」发到 Issues（公开，先脱敏），先帮你免费初看 15 分钟（每人一次）；要逐项细查再报价（¥100–300 起，按复杂度）。</p>
+  <div class="send">公开提问：<a href="https://github.com/guang-lin/embedded-first-aid/issues/new?template=question.md">GitHub Issues · guang-lin/embedded-first-aid</a></div>
+</div>
+
+<div class="foot">
+  <span>PCB 学习急救包 · 02　|　可免费转发，保留出处即可</span>
+  <span>整理：嵌入式 / 硬件小单接单 · 2026-12-30</span>
+</div>
+</div>
+</body>
+</html>

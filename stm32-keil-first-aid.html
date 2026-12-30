@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STM32 / Keil 报错排查急救卡</title>
+<style>
+  :root {
+    --ink: #13243c;
+    --muted: #5a6c80;
+    --line: #c9d6e2;
+    --soft: #f2f7fa;
+    --accent: #d9491f;
+    --teal: #0c615f;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    background: #e6edf2;
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.56;
+  }
+  .sheet { max-width: 940px; margin: 0 auto; padding: 30px 34px 36px; background: #fff; }
+  header { border-bottom: 4px solid var(--ink); padding-bottom: 14px; }
+  .kicker { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #fff; background: var(--teal); padding: 3px 10px; border-radius: 2px; }
+  h1 { margin: 12px 0 4px; font-size: 45px; line-height: 1.12; letter-spacing: -.5px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 8px 0 0; font-size: 18px; font-weight: 700; }
+  .sub span { color: var(--accent); padding: 0 4px; }
+  .scope { margin-top: 10px; padding: 8px 12px; background: var(--soft); border-left: 3px solid var(--teal); color: var(--muted); font-size: 13px; }
+  .flow { margin: 18px 0 6px; padding: 14px 18px 12px; border: 1.5px solid var(--ink); border-radius: 4px; }
+  .flowtitle { font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+  .flow ol { margin: 6px 0 0; padding-left: 40px; }
+  .flow li { margin: 5px 0; padding-left: 6px; }
+  .flow li b { margin-right: 8px; }
+  .flow li span { color: var(--muted); }
+  section { margin-top: 20px; }
+  h2 { margin: 0 0 8px; padding: 5px 10px; font-size: 21px; line-height: 1.35; background: var(--ink); color: #fff; border-radius: 2px; break-after: avoid; page-break-after: avoid; }
+  h2 .num { display: inline-block; min-width: 34px; color: #ffb38f; font-family: Consolas, monospace; }
+  h2 small { float: right; font-weight: 400; font-size: 12px; color: #c8d5e1; margin-top: 4px; }
+  .item { padding: 7px 10px 7px 14px; margin: 0 0 5px; border-left: 3px solid var(--line); break-inside: avoid; page-break-inside: avoid; }
+  .item code { display: inline; font-family: Consolas, "Cascadia Mono", monospace; font-size: 13.5px; font-weight: 700; color: #a33312; word-break: break-word; }
+  .item p { margin: 2px 0 0; }
+  .item p b { color: var(--teal); }
+  .item .alt { color: var(--muted); font-size: 13px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .note { margin-top: 16px; padding: 10px 12px; border: 1px dashed #97aebe; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .note b { color: var(--ink); }
+  .check { margin-top: 12px; padding: 8px 12px 7px; border: 1px solid var(--line); border-radius: 3px; break-inside: avoid; page-break-inside: avoid; }
+  .checktitle { font-size: 13px; font-weight: 800; color: var(--teal); margin-bottom: 3px; }
+  .check ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; font-size: 12.5px; color: var(--muted); }
+  .check li::before { content: "□ "; color: var(--teal); font-weight: 700; }
+  .cta { margin-top: 16px; padding: 13px 16px; border: 2px solid var(--accent); border-radius: 3px; break-inside: avoid; page-break-inside: avoid; }
+  .cta .big { font-size: 19px; font-weight: 800; color: var(--accent); }
+  .cta p { margin: 4px 0 0; }
+  .cta .send { display: inline-block; margin-top: 5px; padding: 3px 8px; background: var(--soft); font-size: 13.5px; }
+  .foot { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  @media (max-width: 680px) {
+    .sheet { padding: 18px 16px 24px; }
+    h1 { font-size: 34px; }
+    .cols { display: block; }
+    .flow { padding: 10px 10px 8px; }
+    .flow li span { display: block; }
+    h2 small { display: none; }
+  }
+  @media print {
+    @page { size: A4; margin: 9mm 10mm; }
+    body { background: #fff; font-size: 9pt; line-height: 1.34; }
+    .sheet { max-width: none; padding: 0; }
+    header { padding-bottom: 7px; border-bottom-width: 3px; }
+    .kicker { font-size: 7.5pt; padding: 2px 7px; }
+    h1 { font-size: 25pt; margin: 5px 0 1px; }
+    .sub { font-size: 10.5pt; margin-top: 3px; }
+    .scope { margin-top: 5px; padding: 4px 8px; font-size: 7.8pt; }
+    .flow { margin: 7px 0 2px; padding: 5px 10px 5px; }
+    .flowtitle { font-size: 11.5pt; margin-bottom: 1px; }
+    .flow ol { margin-top: 2px; }
+    .flow li { margin: 1px 0; }
+    section { margin-top: 8px; }
+    h2 { font-size: 12pt; margin-bottom: 3px; padding: 2px 7px; }
+    h2 small { font-size: 8pt; margin-top: 2px; }
+    .item { margin-bottom: 2px; padding: 2px 6px 2px 8px; }
+    .item code { font-size: 8.7pt; }
+    .item p { margin-top: 0; }
+    .item .alt { font-size: 8pt; }
+    .note { margin-top: 7px; padding: 5px 8px; font-size: 7.6pt; line-height: 1.4; }
+    .check { margin-top: 6px; padding: 4px 8px 4px; }
+    .checktitle { font-size: 8.4pt; margin-bottom: 1px; }
+    .check ul { font-size: 7.8pt; gap: 1px 14px; }
+    .cta { margin-top: 7px; padding: 5px 8px; }
+    .cta .big { font-size: 11pt; }
+    .cta p { margin-top: 1px; }
+    .cta .send { font-size: 8pt; margin-top: 2px; padding: 2px 6px; }
+    .foot { margin-top: 5px; padding-top: 4px; font-size: 7.4pt; }
+    section, .flow, .note, .cta, .foot { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+  <div class="kicker">STM32 学习急救包 · 01</div>
+  <h1>Keil 报错<br><em>排查急救卡</em></h1>
+  <p class="sub">编译 <span>→</span> 下载 <span>→</span> 运行 <span>→</span> 通信，按顺序排，别乱改。</p>
+  <div class="scope">适用：Keil MDK 5 · STM32F103（F1 系列）· ST-Link SWD。其他系列菜单名略有差异，排查思路一样。先备份工程再动设置。</div>
+</header>
+
+<div class="flow">
+  <div class="flowtitle">先做这 4 步，能省下 80% 的时间</div>
+  <ol>
+    <li><b>读第一条报错。</b><span>Build Output 里滑到最上面，只看第一条 error；最后一行通常只是「Target not created」。</span></li>
+    <li><b>查供电和连线。</b><span>板子 3.3V 有没有？GND 有没有接？SWDIO→PA13、SWCLK→PA14、BOOT0→GND？</span></li>
+    <li><b>烧个最小工程。</b><span>点灯或串口发一个字节：能跑 = 硬件/下载没问题，再回去查代码。</span></li>
+    <li><b>还不行就带着证据问。</b><span>整理「芯片型号 + 完整报错截图 + 最小工程 + 已试过什么」，别只发一张模糊的报错。</span></li>
+  </ol>
+</div>
+
+<section>
+  <h2><span class="num">01</span>编译 / 链接 <small>Build Output 里的红字</small></h2>
+  <div class="item"><code>L6218E: Undefined symbol xxx</code>
+    <p><b>先查：</b>函数或变量是不是只有声明没有定义？对应的 <code style="display:inline">.c</code> 有没有加进工程？名字拼对了吗？<b>也查：</b><code style="display:inline">static</code> 只在本文件可见；C/C++ 混合时 C 头文件要加 <code style="display:inline">extern "C"</code>。</p></div>
+  <div class="item"><code>L6200E: Symbol xxx multiply defined</code>
+    <p><b>先查：</b>是不是把全局变量直接写进了 <code style="display:inline">.h</code>（如 <code style="display:inline">uint8_t buf[16];</code>）。<b>改法：</b>头文件只写 <code style="display:inline">extern</code>，只在一个 .c 里定义；再确认同一个 .c 没有重复加进工程。</p></div>
+  <div class="item"><code>No space in execution regions</code> / <code>L6407E</code>
+    <p><b>先查：</b>Device 型号有没有选错。再看 Build Output 的 Program Size：Code + RO-data 对 Flash；RW-data + ZI-data 对 RAM。<b>改法：</b>先减小最大数组/缓冲区；大常量加 <code style="display:inline">const</code> 放进 Flash；看 .map 找谁占得最多。</p></div>
+  <div class="item"><code>cannot open source input file "xxx.h"</code>
+    <p><b>先查：</b>Include Paths 有没有加（Options for Target → C/C++）；文件名大小写、中文或空格路径；对应系列的 Device Pack 装没装。</p></div>
+  <div class="item"><code>identifier "uint32_t" is undefined</code> / 外设类型都不认识
+    <p><b>先查：</b>有没有 <code style="display:inline">#include "stm32f1xx_hal.h"</code>（或对应系列头文件）/ <code style="display:inline">main.h</code>；头文件路径对不对。先别怀疑芯片。</p></div>
+  <div class="item"><code>Target not created</code> / 链接报容量或许可证错误
+    <p><b>先查：</b>它只是结果，往上找第一条 error。若提示许可证或 32KB 限制，看所用 Keil 版本和许可证：老版 MDK-Lite/评估版有 32KB 限制；换有授权的版本，或直接用免费的 STM32CubeIDE。别为这个重写代码。</p></div>
+</section>
+
+<section>
+  <h2><span class="num">02</span>下载 / 调试 <small>Keil 的 Debug → Settings</small></h2>
+  <div class="item"><code>No ST-LINK detected</code> / <code>ST-LINK USB communication error</code>
+    <p><b>先查：</b>换一根能传数据的 USB 线、换 USB 口、重新插；设备管理器里有没有 ST-LINK；重装驱动或升级 ST-Link 固件。别插在接触不良的 Hub 上。</p></div>
+  <div class="item"><code>No target connected</code> / <code>Cannot access target</code>
+    <p><b>先查：</b>目标板有没有供电（只插 ST-Link 不一定够）；SWDIO→PA13、SWCLK→PA14、GND 是否接对；线尽量短；SWD 速度降到 100–400 kHz。<b>还试：</b>Debug → Settings → Connect 选 <code style="display:inline">under Reset</code>，或按住复位再点下载（程序把 PA13/PA14 改成普通 IO 或进了低功耗时会遇到）。</p></div>
+  <div class="item"><code>Flash Download failed - Target DLL has been cancelled</code>
+    <p><b>先查：</b>同上：连线、供电、BOOT0=0、按复位、Connect: under Reset、降低 SWD 速度。若开了读保护，用 STM32CubeProgrammer 看 Option Bytes。</p></div>
+  <div class="item"><code>Flash Download failed - "Cortex-M3"</code> / <code>Cannot load flash programming algorithm</code>
+    <p><b>先查：</b>Debug → Settings → Flash Download 里的算法是否和芯片系列、容量对应（例如 STM32F10x Med-density / High-density，不要选错）；Device 型号有没有选对；重装对应 Device Pack。</p></div>
+  <div class="item"><code>Programming error @ 0x08000000</code>
+    <p><b>先查：</b>读保护 / 写保护 / Option Bytes 被改过；用 STM32CubeProgrammer 查看。注意：解除读保护通常会整片擦除，先确认里面没有要保留的东西。也检查 BOOT0。</p></div>
+  <div class="item">下载成功，但重新上电/复位不跑
+    <p><b>先查：</b>BOOT0 是否接 GND；Flash Download 有没有勾 <code style="display:inline">Reset and Run</code>；按一下复位试试；代码有没有卡在时钟初始化（外部晶振没起振，HSE 一直等）。</p></div>
+</section>
+
+<section>
+  <h2><span class="num">03</span>上电 / 运行 <small>Program downloaded 之后</small></h2>
+  <div class="item">串口乱码 / 波特率不对
+    <p><b>先查：</b>两边都是 115200 8N1 吗？TX↔RX 有没有交叉、GND 共地了吗？实际晶振频率和代码里的 <code style="display:inline">HSE_VALUE</code> / SystemClock_Config 是否一致（F103 常见 8 MHz × 9 = 72 MHz；板子若是 12 MHz 却按 8 MHz 配，波特率就会偏）。可以先切到内部 HSI 排除晶振。</p></div>
+  <div class="item"><code>printf</code> 完全没输出
+    <p><b>先查：</b>先用 <code style="display:inline">HAL_UART_Transmit</code> 直接发一个字节，排除接线问题；再查 <code style="display:inline">fputc</code> 重定向、MicroLIB / 半主机设置、是否忘了输出 <code style="display:inline">\n</code> 或刷新缓冲。串口助手别开错端口。</p></div>
+  <div class="item">中断不进 / 一开中断就死循环
+    <p><b>先查：</b>NVIC 里使能了对应中断吗？中断服务函数名和 startup 文件是否一字不差（例如 <code style="display:inline">EXTI0_IRQHandler</code>）？有没有清中断标志？EXTI 还要开 AFIO 时钟、选对 EXTI 线。<b>另外：</b>中断里别 printf、别长延时；只置个标志，主循环里处理。</p></div>
+  <div class="item">进了 <code>HardFault_Handler</code>
+    <p><b>先查：</b>空指针、数组越界、局部大数组（栈溢出）、指针没对齐。用调试器看 LR / 调用栈；可先在 HardFault_Handler 里点灯或写变量定位；启动文件里的 Stack_Size 先加大试。</p></div>
+  <div class="item">上电偶尔正常，复位就不行
+    <p><b>先查：</b>外部晶振起振慢或复位电路问题；BOOT0 是否悬空；先在时钟配置里切内部 HSI 做对照。电源不稳也会乱跑，先量一下 3.3V。</p></div>
+</section>
+
+<section>
+  <h2><span class="num">04</span>I²C / 外设 <small>读不到、值乱跳</small></h2>
+  <div class="item">I²C 扫描不到 / 读出来全是 <code style="display:inline">0xFF</code>
+    <p><b>先查：</b>7 位地址左移一位才是 HAL 用的地址（7 位 0x3C → 写地址 0x78）；SDA/SCL 有没有接反；上拉电阻（模块自带也要确认）；共地；先用 100 kHz。<b>还试：</b>从前一次失败的传输里恢复总线：SCL 发 9 个脉冲再重新初始化。</p></div>
+  <div class="item">ADC 值乱跳 / 一直满量程
+    <p><b>先查：</b>引脚要设为 <code style="display:inline">GPIO_MODE_ANALOG</code>；信号源阻抗与采样时间；共地；VDDA 去耦；别让它浮空。软件上先做多次采样平均。</p></div>
+  <div class="item">OLED 不亮 / 花屏
+    <p><b>先查：</b>3.3V 供电、GND、I²C 地址（常见 0x3C 或 0x3D）；初始化命令是否发全、初始化后是否留够延时；先只清屏显示一个点，别一开始就刷整屏。</p></div>
+</section>
+
+<div class="note"><b>说明：</b>本卡按通用经验整理（2026-12-30，v0.1），没有在每一块板子上实测；具体以芯片手册、官方例程和你手上的原理图为准。先在最小工程里复现问题，再改设置。</div>
+
+<div class="check">
+  <div class="checktitle">动手前，照着勾一遍</div>
+  <ul>
+    <li>已备份整个工程</li>
+    <li>3.3V / GND 用表量过</li>
+    <li>SWDIO→PA13、SWCLK→PA14</li>
+    <li>BOOT0 接 GND</li>
+    <li>看过第一条 error</li>
+    <li>最小点灯 / 串口工程能跑</li>
+    <li>换过 USB 线和 USB 口</li>
+    <li>SWD 降速或 under Reset</li>
+    <li>HSE_VALUE 与板载晶振一致</li>
+    <li>记下了已试过的每一步</li>
+  </ul>
+</div>
+
+<div class="cta">
+  <div class="big">看完还是卡住？</div>
+  <p>可以把你整理好的「芯片型号 + 报错文字 + 最小工程 + 已试过什么」发到 Issues（公开，先脱敏），<b>15 分钟诊断免费（每人一次）</b>：先说方向，能不能修、值不值得修。</p>
+  <div class="send">公开提问：<a href="https://github.com/guang-lin/embedded-first-aid/issues/new?template=question.md">GitHub Issues · guang-lin/embedded-first-aid</a></div>
+</div>
+
+<div class="foot">
+  <span>STM32 学习急救包 · 01　|　可免费转发，保留出处即可</span>
+  <span>整理：嵌入式 / 硬件小单接单 · 2026-12-30</span>
+</div>
+</div>
+</body>
+</html>
