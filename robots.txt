@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://guang-lin.github.io/embedded-first-aid/sitemap.xml
